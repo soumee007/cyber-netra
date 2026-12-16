@@ -1,0 +1,102 @@
+# Cyber NETRA
+
+**Tagline:** *"See Every Threat. Secure Every Connection."*
+
+Cyber NETRA is a full-stack defensive cybersecurity and digital-trust prototype built with **Next.js (TypeScript, React, Three.js, GSAP, Framer Motion, Tailwind CSS)** and **FastAPI (Python, SQLAlchemy, Alembic, PostgreSQL/SQLite, Redis-optional rate limiting)**. The interactive globe and hero emblem use vanilla Three.js; React Three Fiber and Drei remain dependencies but are not required by those scenes.
+
+> **Important Independence & Honesty Notice:**
+> This is an independent defensive research prototype. It is **not** affiliated with Google, Microsoft, NASA, ISRO, DRDO, or any government agency.
+> Simulated threat map events are labelled `DEMO`. Unconfigured external AI/CVE/deepfake models report `NOT YET CONNECTED`, `FALLBACK_RULES`, or `MODEL NOT CONFIGURED`—never fabricated scores or fake live metrics.
+
+---
+
+## Core Modules
+
+1. **3D Command Landing Experience (`frontend/app/page.tsx`, `frontend/components/3d/CyberEarth.tsx`)**
+   - Interactive Three.js Earth with colored ocean/land, draggable rotation, selectable environment beacons, and a reduced-motion mode.
+   - A 12-environment global-to-grassroots explorer with an accessible 2D location list; existing authenticated module routes are distinguished from concept-only environments.
+   - ChakraGraph sample relationship view for incidents, identities, assets, and indicators; every sample node is explicitly marked as fictional.
+   - Backend health and threat-map polling, with manual refresh and clear `DEMO_ONLY`/offline states. API keys alone are not presented as a live feed.
+2. **Authentication, MFA & RBAC (`backend/app/routers/auth.py`)**
+   - Registration, email verification flow, login with account lockout, password recovery, bcrypt hashing, JWT access/refresh tokens + HttpOnly cookies, TOTP MFA setup/verification, session listing, and logout-all.
+3. **Universal Device Guardian (`backend/agent/vajra_device_guardian.ps1`, `backend/app/routers/devices.py`)**
+   - Strictly read-only Windows 10/11 PowerShell assessment script for Dell, HP, Lenovo, ASUS, Acer, MSI, and compatible hardware.
+   - Checks OS info, Windows Defender real-time protection, Firewall profiles, BitLocker status, startup inventory, and installed software metadata only with explicit consent.
+4. **Cyber NETRA — Deepfake Defence & Victim Protection (`backend/app/routers/netra.py`)**
+   - Image/video/audio upload validation, SHA-256 hashing, and Pillow EXIF metadata screening (honestly reporting `MODEL NOT CONFIGURED` for neural deepfake inference).
+   - Optional browser `getUserMedia` Privacy Camera with explicit consent checkbox, visible active indicator, and Stop Camera button.
+   - Encrypted Evidence Vault (Fernet encryption, SHA-256 hash, owner-only deletion, no public URLs).
+   - Victim Protection Incidents & Legal Takedown Assistant generating downloadable drafts referencing official India reporting channels (`https://cybercrime.gov.in/`, helpline `1930`, `https://stopncii.org/`).
+5. **Vulnerability Centre, AI Copilot, AdversaryMind Lab & CyberSOS**
+   - NVD CVE 2.0 & CISA KEV adapters (`backend/app/services/cve_service.py`).
+   - OpenAI-compatible AI Copilot (`backend/app/services/ai_service.py`) with prompt-injection blocking and multilingual (`en`, `hi`, `bn`) rules fallback.
+   - Authorised Network/Web/API/Cloud posture evaluation and defensive CTF challenges (`backend/app/routers/lab.py`).
+6. **BharatShield & GramShield Citizen Safety (`frontend/app/dashboard/citizens/page.tsx`)**
+   - English, Hindi, and Bengali safety guidance, privacy/consent-gated message analysis through the existing authenticated API, and official help resources loaded from the backend.
+   - Submitted text can be retained in account analysis history and may be sent to a configured AI provider. The screen is guidance, not proof of fraud or an official government service.
+7. **Platform Module Registry (`frontend/app/dashboard/security-modules/page.tsx`)**
+   - Lists all 20 requested ecosystem modules and links to existing routes where available.
+   - `PARTIAL`, `DEMO`, and `PLANNED` labels distinguish limited working features, simulated/rules-only scope, and modules without a dedicated route. See [docs/PROJECT_ARCHITECTURE.md](./docs/PROJECT_ARCHITECTURE.md) for the architecture and current boundaries.
+8. **Cyber NETRA RecoveryOS (`frontend/app/dashboard/recovery/page.tsx`, `backend/app/routers/recovery.py`)**
+   - Account-scoped recovery plans, critical-service RTO/RPO targets, backup metadata and user-submitted SHA-256 comparisons, synthetic tabletop simulations, audit history, and hashed CSV exports.
+   - Recommendations are deterministic rules, not AI. Hash matching does not verify external storage or prove a restore. No failover, backup access, or production restoration is executed.
+   - Its 3D inventory twin and honest recovery counters are embedded on the signed-in dashboard overview (`frontend/app/dashboard/page.tsx`) as well as available in the dedicated module.
+
+---
+
+## Windows VS Code Setup
+
+### 1. Backend (Terminal 1)
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+alembic upgrade head
+uvicorn app.main:app --reload --port 8000
+```
+Open API docs at `http://127.0.0.1:8000/docs`.
+
+### 2. Frontend (Terminal 2)
+```powershell
+cd frontend
+npm.cmd install
+Copy-Item .env.local.example .env.local
+npm.cmd run dev
+```
+Open `http://localhost:3000`.
+
+### 3. Run Automated Backend Tests
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+---
+
+## Integration & API Key Configuration
+
+Configure secrets **only** in `backend/.env` (never in frontend code):
+- `OPENAI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` — AI Security Copilot
+- `NVD_API_KEY` — NVD CVE 2.0 Lookup
+- `CISA_KEV_ENABLED=true` — CISA Known Exploited Vulnerabilities Catalogue
+- `VIRUSTOTAL_API_KEY`, `ABUSEIPDB_API_KEY`, `URLHAUS_AUTH_KEY`, `HIBP_API_KEY` — Threat & Domain Exposure adapters
+
+Check live status in **Dashboard → Admin & Integrations** (`/dashboard/admin`).
+
+---
+
+## Deployment Notes (Vercel + Cloud Backend + Managed PostgreSQL)
+
+1. Deploy `backend/` to Render, Railway, or Fly.io with managed PostgreSQL (`DATABASE_URL=postgresql+psycopg://...`) and a strong 64-char `JWT_SECRET` + `EVIDENCE_ENCRYPTION_KEY`.
+2. Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_BASE_URL` pointing to your HTTPS backend URL and update `CORS_ORIGINS` on the backend.
+3. Enforce HTTPS, rotate secrets, and attach a trained neural deepfake model adapter before enabling automated deepfake scores.
+
+---
+
+## Security & Legal Limitations
+
+- **No External Server Deletion:** Cyber NETRA cannot directly delete files from third-party servers across the internet. Only the hosting platform or authorised authorities can process removal.
+- **No Unauthorised Scanning:** Active posture checks and domain exposure checks require explicit user authorisation/ownership confirmation.
+- **No Unconfigured Model Fabrication:** Where AI keys, CVE feeds, or deepfake ML weights are absent, the platform reports `FALLBACK_RULES`, `NOT YET CONNECTED`, or `MODEL NOT CONFIGURED`.
