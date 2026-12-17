@@ -97,6 +97,21 @@ def test_email_otp_request_reports_missing_smtp_for_existing_user(client, monkey
     assert "SMTP" in res.json()["detail"]
 
 
+def test_authentication_methods_report_real_configuration(client, monkeypatch):
+    monkeypatch.setattr("app.routers.auth.get_settings", lambda: SimpleNamespace(
+        google_oauth_client_id="",
+        smtp_host="",
+        smtp_from_email="",
+    ))
+
+    res = client.get("/api/v1/auth/methods")
+
+    assert res.status_code == 200
+    assert res.json()["password"] is True
+    assert res.json()["google"] is False
+    assert res.json()["email_otp"] is False
+
+
 def test_health_and_security_headers(client):
     res = client.get("/health")
     assert res.status_code == 200

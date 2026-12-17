@@ -101,3 +101,28 @@ Check live status in **Dashboard → Admin & Integrations** (`/dashboard/admin`)
 - **External-service removal:** Cyber NETRA prepares incident evidence and authorised takedown workflows. Actual deletion or account removal remains an action of the third-party platform or authorised provider and requires the provider's supported workflow and the user's approval.
 - **Consent-based scanning:** Web, API, cloud, network, device, and domain checks require an ownership or written-authorisation confirmation. Cyber NETRA never performs silent or unauthorised scans.
 - **Unavailable integrations:** Missing API keys, provider failures, and unconfigured AI or deepfake models are reported as `NOT CONFIGURED`, `ERROR`, `FALLBACK_RULES`, or `MODEL NOT CONFIGURED`. The UI does not fabricate live results or falsely claim a model verdict.
+
+## Authentication Provider Setup
+
+### Google sign-in
+
+1. Create a Google OAuth 2.0 Web application in Google Cloud Console.
+2. Add `https://soumee007.github.io` to authorized JavaScript origins.
+3. Set the public client ID in the GitHub Pages build secret `NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID`.
+4. Set the same public client ID on the backend as `GOOGLE_OAUTH_CLIENT_ID`.
+5. Redeploy both the frontend and backend. The sign-in page verifies Google ID tokens server-side before creating a session.
+
+### Gmail / SMTP Email OTP
+
+Set these values only in `backend/.env` or the backend host's secret environment:
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USERNAME=your-account@gmail.com
+SMTP_PASSWORD=your-gmail-app-password
+SMTP_FROM_EMAIL=your-account@gmail.com
+SMTP_USE_TLS=true
+```
+
+Use a Gmail App Password, not the normal account password. The backend stores a SHA-256 OTP hash and expires codes after 10 minutes.

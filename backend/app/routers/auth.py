@@ -42,6 +42,20 @@ router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 settings = get_settings()
 
 
+@router.get("/methods")
+def authentication_methods():
+    configured = get_settings()
+    return {
+        "password": True,
+        "mfa": True,
+        "google": bool(configured.google_oauth_client_id.strip()),
+        "email_otp": bool(
+            configured.smtp_host.strip()
+            and configured.smtp_from_email.strip()
+        ),
+    }
+
+
 def _issue_login_session(
     user: User,
     request: Request,

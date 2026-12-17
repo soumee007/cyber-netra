@@ -27,6 +27,13 @@ export default function LoginPage() {
   const [otpCode, setOtpCode] = useState("");
   const [otpSent, setOtpSent] = useState(false);
   const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID || "";
+  const [authMethods, setAuthMethods] = useState<{ google: boolean; email_otp: boolean } | null>(null);
+
+  useEffect(() => {
+    apiRequest<{ google: boolean; email_otp: boolean }>("/api/v1/auth/methods")
+      .then(setAuthMethods)
+      .catch(() => setAuthMethods({ google: false, email_otp: false }));
+  }, []);
 
   const handleGoogleLogin = useCallback(async (credential: string) => {
     setError(null);
@@ -171,8 +178,10 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md glass-panel rounded-2xl p-8 space-y-6">
+    <div className="relative min-h-screen flex items-center justify-center overflow-hidden px-4 py-12">
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-[520px] w-[520px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-400/10 bg-cyan-400/[0.025] shadow-[0_0_120px_rgba(34,211,238,.08),inset_0_0_80px_rgba(139,92,246,.05)]" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full border border-violet-400/10 [transform:translate(-50%,-50%)_rotateX(68deg)]" />
+      <div className="relative w-full max-w-md glass-panel rounded-2xl p-8 space-y-6 shadow-[0_25px_80px_rgba(2,132,199,.12)]">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 text-cyan-300 font-bold text-lg">
             <Image src="/cyber-netra/images/vajra-netra-emblem.png" alt="Cyber NETRA" width={2048} height={832} className="h-10 w-24 rounded-md object-cover" />
@@ -207,8 +216,15 @@ export default function LoginPage() {
               </div>
             )}
             {!googleClientId && (
-              <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-[11px] text-amber-100">
-                Google sign-in is available after <span className="font-mono">NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID</span> is configured.
+              <div className="rounded-2xl border border-slate-700/80 bg-slate-950/70 p-3">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-white text-lg font-bold text-slate-900 shadow-lg">G</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-xs font-semibold text-white">Continue with Google</div>
+                    <div className="mt-0.5 text-[10px] text-slate-500">Provider setup pending</div>
+                  </div>
+                  <span className="rounded-full border border-slate-700 px-2 py-1 text-[9px] text-slate-400">NOT READY</span>
+                </div>
               </div>
             )}
             {otpMode ? (
@@ -308,8 +324,13 @@ export default function LoginPage() {
                 Create account
               </Link>
             </div>
-            <button type="button" onClick={() => setOtpMode(true)} className="w-full rounded-xl border border-cyan-400/40 py-2.5 text-xs font-semibold text-cyan-200">
-              Sign in with Email OTP
+            <button
+              type="button"
+              onClick={() => setOtpMode(true)}
+              disabled={authMethods?.email_otp === false}
+              className="w-full rounded-xl border border-cyan-400/40 py-2.5 text-xs font-semibold text-cyan-200 disabled:cursor-not-allowed disabled:border-slate-700 disabled:text-slate-500"
+            >
+              {authMethods?.email_otp === false ? "Email OTP — SMTP setup pending" : "Sign in with Email OTP"}
             </button>
           </form>
           )}
