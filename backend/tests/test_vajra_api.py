@@ -513,6 +513,14 @@ def test_auth_mfa_and_rbac(client):
     assert verify_res.status_code == 200
     assert verify_res.json()["mfa_enabled"] is True
 
+    disable_res = client.post("/api/v1/auth/mfa/disable", headers=headers)
+    assert disable_res.status_code == 200
+    assert disable_res.json()["mfa_enabled"] is False
+
+    already_disabled = client.post("/api/v1/auth/mfa/disable", headers=headers)
+    assert already_disabled.status_code == 200
+    assert already_disabled.json()["mfa_enabled"] is False
+
 
 def test_casebridge_case_lifecycle_evidence_export_and_owner_scope(client):
     owner_headers = _register_and_login(client, "casebridge_owner@example.com")

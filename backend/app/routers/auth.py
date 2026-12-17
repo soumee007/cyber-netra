@@ -566,6 +566,17 @@ def mfa_verify(payload: MFASetupVerifyRequest, user: User = Depends(get_current_
     return {"mfa_enabled": True}
 
 
+@router.post("/mfa/disable")
+def mfa_disable(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if not user.mfa_enabled:
+        return {"mfa_enabled": False, "message": "MFA is already disabled."}
+    user.mfa_enabled = False
+    user.mfa_secret = None
+    db.commit()
+    record_audit_log(db, action="user.mfa_disabled", resource_type="user", user_id=user.id)
+    return {"mfa_enabled": False, "message": "TOTP MFA disabled. Re-enable it to require a second factor on password login."}
+
+
 @router.get("/me", response_model=UserOut)
 def get_profile(user: User = Depends(get_current_user)):
     return UserOut.model_validate(user)
