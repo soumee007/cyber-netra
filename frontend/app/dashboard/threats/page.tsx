@@ -220,7 +220,7 @@ export default function ThreatsAndDarkWebPage() {
 
         <div className="glass-panel rounded-2xl p-5 space-y-3">
           <div>
-            <h2 className="text-sm font-semibold text-white">Threat Feed Mode: {mapData?.feed_mode || "DEMO_ONLY"}</h2>
+            <h2 className="text-sm font-semibold text-white">Threat Feed Mode: {mapData?.feed_mode || "CHECKING"}</h2>
             <p className="mt-1 text-[10px] leading-4 text-amber-200/75">
               {mapData?.disclaimer || "Demo scenarios only. These events are separate from domain exposure results and are not live threat intelligence."}
             </p>

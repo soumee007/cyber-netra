@@ -50,7 +50,7 @@ Cyber NETRA is an independent defensive cybersecurity prototype. It is not affil
 | Netra AI | PARTIAL | AI copilot and rules fallback; live model use depends on backend configuration. |
 | ChakraGraph | DEMO | Fictional sample relationship view; no live attribution or relationship correlation. |
 | MayaShield | PARTIAL | Shared media safety and victim-support flows; deepfake inference model is not configured. |
-| DarkTrace Watch | PARTIAL | Threat/domain-exposure routes exist; map is `DEMO_ONLY` and provider coverage is limited. |
+| DarkTrace Watch | ACTIVE | Official CISA KEV entries are queried with a 15-minute cache; URLhaus host reputation and authorized HIBP domain checks are available when configured. Provider outages and missing keys return no fake live events. |
 | CloudKavach | DEMO | Evaluates user-supplied configuration snapshots; no cloud tenant is connected. |
 | CodeRaksha | PLANNED | No dedicated source-code or dependency scanner. |
 | Cyber NETRA RecoveryOS | PARTIAL | Account-scoped plans, services, metadata-only backup records, user-submitted hash comparisons, synthetic tabletop drills, audit events, and hashed CSV exports; no live storage, failover, or restore integration. |

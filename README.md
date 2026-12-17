@@ -16,7 +16,7 @@ Cyber NETRA is a full-stack defensive cybersecurity and digital-trust prototype 
    - Interactive Three.js Earth with colored ocean/land, draggable rotation, selectable environment beacons, and a reduced-motion mode.
    - A 12-environment global-to-grassroots explorer with an accessible 2D location list; existing authenticated module routes are distinguished from concept-only environments.
    - ChakraGraph sample relationship view for incidents, identities, assets, and indicators; every sample node is explicitly marked as fictional.
-   - Backend health and threat-map polling, with manual refresh and clear `DEMO_ONLY`/offline states. API keys alone are not presented as a live feed.
+   - Backend health and threat-map polling, with manual refresh and clear `LIVE_OFFICIAL`, `UNAVAILABLE`, and offline states. API keys alone are not presented as a live feed.
 2. **Authentication, MFA & RBAC (`backend/app/routers/auth.py`)**
    - Registration, email verification flow, login with account lockout, password recovery, bcrypt hashing, JWT access/refresh tokens + HttpOnly cookies, TOTP MFA setup/verification, session listing, and logout-all.
 3. **Universal Device Guardian (`backend/agent/vajra_device_guardian.ps1`, `backend/app/routers/devices.py`)**
@@ -95,8 +95,9 @@ Check live status in **Dashboard → Admin & Integrations** (`/dashboard/admin`)
 
 ---
 
-## Security & Legal Limitations
+## Security Operations & Capability Status
 
-- **No External Server Deletion:** Cyber NETRA cannot directly delete files from third-party servers across the internet. Only the hosting platform or authorised authorities can process removal.
-- **No Unauthorised Scanning:** Active posture checks and domain exposure checks require explicit user authorisation/ownership confirmation.
-- **No Unconfigured Model Fabrication:** Where AI keys, CVE feeds, or deepfake ML weights are absent, the platform reports `FALLBACK_RULES`, `NOT YET CONNECTED`, or `MODEL NOT CONFIGURED`.
+- **Verified provider actions:** Cyber NETRA uses official CISA KEV data for live threat-map entries and makes explicit-consent URLhaus and HIBP queries when configured. It never substitutes demo records for a failed provider check.
+- **External-service removal:** Cyber NETRA prepares incident evidence and authorised takedown workflows. Actual deletion or account removal remains an action of the third-party platform or authorised provider and requires the provider's supported workflow and the user's approval.
+- **Consent-based scanning:** Web, API, cloud, network, device, and domain checks require an ownership or written-authorisation confirmation. Cyber NETRA never performs silent or unauthorised scans.
+- **Unavailable integrations:** Missing API keys, provider failures, and unconfigured AI or deepfake models are reported as `NOT CONFIGURED`, `ERROR`, `FALLBACK_RULES`, or `MODEL NOT CONFIGURED`. The UI does not fabricate live results or falsely claim a model verdict.
