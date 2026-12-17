@@ -296,6 +296,37 @@ export default function Home() {
               </section>
 
               <section className="space-y-5" aria-label="Dashboard modules">
+                <div className="glass-panel rounded-2xl p-5 sm:p-6">
+                  <div className="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                      <div className="font-mono text-[9px] uppercase tracking-[0.16em] text-cyan-300">National ecosystem divisions</div>
+                      <h2 className="mt-1 text-lg font-bold text-white">Government · Enterprise · Citizen Defence</h2>
+                    </div>
+                    <Link href="/dashboard/security-modules" className="inline-flex items-center gap-1 text-xs text-cyan-200 hover:text-cyan-100">
+                      Explore 35 modules <ArrowUpRight size={13} />
+                    </Link>
+                  </div>
+                  <div className="mt-4 grid gap-3 md:grid-cols-3">
+                    <Link href="/dashboard/cybersos" className="group relative min-h-36 overflow-hidden rounded-2xl border border-cyan-400/20 bg-gradient-to-br from-cyan-500/10 via-slate-950 to-violet-500/10 p-4 transition hover:-translate-y-1 hover:border-cyan-300/50">
+                      <div className="absolute right-3 top-3 h-14 w-14 rounded-full border border-cyan-300/30 shadow-[0_0_35px_rgba(34,211,238,.18)] [transform:perspective(300px)_rotateY(-18deg)]" />
+                      <ShieldCheck size={18} className="text-cyan-300" />
+                      <h3 className="mt-5 text-sm font-bold text-white">GOV Command</h3>
+                      <p className="mt-1 text-[10px] leading-5 text-slate-400">CyberSOS, evidence chronology, investigative case workflows, and authorized incident coordination.</p>
+                    </Link>
+                    <Link href="/dashboard/security-modules" className="group relative min-h-36 overflow-hidden rounded-2xl border border-violet-400/20 bg-gradient-to-br from-violet-500/10 via-slate-950 to-cyan-500/10 p-4 transition hover:-translate-y-1 hover:border-violet-300/50">
+                      <div className="absolute right-3 top-3 h-14 w-14 rounded-full border border-violet-300/30 shadow-[0_0_35px_rgba(167,139,250,.18)] [transform:perspective(300px)_rotateY(-18deg)]" />
+                      <Network size={18} className="text-violet-300" />
+                      <h3 className="mt-5 text-sm font-bold text-white">Enterprise Guard</h3>
+                      <p className="mt-1 text-[10px] leading-5 text-slate-400">Posture review, threat intelligence, recovery planning, supply-chain awareness, and admin integration status.</p>
+                    </Link>
+                    <Link href="/dashboard/citizens" className="group relative min-h-36 overflow-hidden rounded-2xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-slate-950 to-cyan-500/10 p-4 transition hover:-translate-y-1 hover:border-emerald-300/50">
+                      <div className="absolute right-3 top-3 h-14 w-14 rounded-full border border-emerald-300/30 shadow-[0_0_35px_rgba(52,211,153,.18)] [transform:perspective(300px)_rotateY(-18deg)]" />
+                      <Globe2 size={18} className="text-emerald-300" />
+                      <h3 className="mt-5 text-sm font-bold text-white">Citizen Shield</h3>
+                      <p className="mt-1 text-[10px] leading-5 text-slate-400">Fraud checks, local-language guidance, victim support, evidence capture consent, and recovery resources.</p>
+                    </Link>
+                  </div>
+                </div>
                 <RecoveryHero />
                 <div id="platform-modules" className="glass-panel rounded-2xl p-5 sm:p-6">
                   <div className="flex flex-wrap items-end justify-between gap-3">
