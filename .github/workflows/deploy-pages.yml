@@ -17,6 +17,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_API_BASE_URL: ${{ vars.NEXT_PUBLIC_API_BASE_URL || 'https://cyber-netra-api-soumee007.onrender.com' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,11 +37,13 @@ jobs:
         working-directory: frontend
         run: npm ci
 
+      - name: Verify persistent backend
+        run: curl --fail --silent --show-error --retry 18 --retry-delay 10 --retry-connrefused --connect-timeout 5 --max-time 15 "$NEXT_PUBLIC_API_BASE_URL/health"
+
       - name: Build static site
         working-directory: frontend
         run: npm run build
         env:
-          NEXT_PUBLIC_API_BASE_URL: https://hazardous-epinions-crown-emerging.trycloudflare.com
           NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID }}
 
       - name: Upload GitHub Pages artifact

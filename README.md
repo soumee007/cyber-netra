@@ -87,11 +87,15 @@ Check live status in **Dashboard → Admin & Integrations** (`/dashboard/admin`)
 
 ---
 
-## Deployment Notes (Vercel + Cloud Backend + Managed PostgreSQL)
+## Production Deployment (GitHub Pages + Render)
 
-1. Deploy `backend/` to Render, Railway, or Fly.io with managed PostgreSQL (`DATABASE_URL=postgresql+psycopg://...`) and a strong 64-char `JWT_SECRET` + `EVIDENCE_ENCRYPTION_KEY`.
-2. Deploy `frontend/` to Vercel with `NEXT_PUBLIC_API_BASE_URL` pointing to your HTTPS backend URL and update `CORS_ORIGINS` on the backend.
-3. Enforce HTTPS, rotate secrets, and attach a trained neural deepfake model adapter before enabling automated deepfake scores.
+GitHub Pages only hosts the static frontend; it cannot run the FastAPI backend. A temporary tunnel or a backend on a personal computer is not a production API host.
+
+1. In Render, create a Blueprint from this repository: [Deploy Cyber NETRA](https://render.com/deploy?repo=https://github.com/soumee007/cyber-netra). Review the paid always-on web-service, managed PostgreSQL, and persistent evidence disk plans before confirming. The Blueprint generates the JWT and encryption secrets, configures GitHub Pages CORS, and runs database migrations at startup.
+2. The API service is named `cyber-netra-api-soumee007`, so its default HTTPS URL is `https://cyber-netra-api-soumee007.onrender.com`. If Render assigns a different URL, set the repository Actions variable `NEXT_PUBLIC_API_BASE_URL` to that URL.
+3. Wait until `https://cyber-netra-api-soumee007.onrender.com/health` reports a healthy response, then rerun the **Deploy Cyber NETRA to GitHub Pages** workflow. Future Pages deployments check the API health endpoint first and stop instead of publishing a frontend build with an unreachable backend.
+4. Configure optional Google OAuth and SMTP values in the Render service environment only when those providers are set up. Never put provider credentials in GitHub source files.
+5. Keep the Render web service and database active, and configure database backups/retention in Render. GitHub Pages deployment alone does not provision or pay for backend hosting.
 
 ---
 
