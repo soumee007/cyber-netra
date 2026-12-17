@@ -74,7 +74,7 @@ export default function RegisterPage() {
       <div className="w-full max-w-lg glass-panel rounded-2xl p-8 space-y-5">
         <div className="text-center space-y-1">
           <Link href="/" className="inline-flex items-center gap-2 text-cyan-300 font-bold text-lg">
-            <Image src="/images/vajra-netra-emblem.png" alt="Cyber NETRA" width={2048} height={832} className="h-10 w-24 rounded-md object-cover" />
+            <Image src="/cyber-netra/images/vajra-netra-emblem.png" alt="Cyber NETRA" width={2048} height={832} className="h-10 w-24 rounded-md object-cover" />
           </Link>
           <h1 className="text-2xl font-bold text-white">Create Your Cyber Defence Account</h1>
           <p className="text-xs text-slate-400">Role-based workspace for laptops, students, researchers, and teams.</p>

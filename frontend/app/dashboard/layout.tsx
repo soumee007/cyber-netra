@@ -83,7 +83,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2">
             <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-cyan-500 to-violet-600 flex items-center justify-center">
-              <Image src="/images/vajra-netra-emblem.png" alt="" width={2048} height={832} className="h-full w-full rounded-lg object-cover" />
+              <Image src="/cyber-netra/images/vajra-netra-emblem.png" alt="" width={2048} height={832} className="h-full w-full rounded-lg object-cover" />
             </div>
             <div>
               <div className="text-xs font-bold tracking-wider text-white">Cyber NETRA</div>

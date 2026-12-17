@@ -285,7 +285,7 @@ export default function CyberCrimeLogo() {
           />
         )}
         <Image
-          src="/images/vajra-netra-emblem.png"
+          src="/cyber-netra/images/vajra-netra-emblem.png"
           alt="Cyber NETRA"
           width={2048}
           height={832}

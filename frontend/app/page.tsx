@@ -218,7 +218,7 @@ export default function Home() {
     <div className="trustrail-shell">
       <aside className={`trustrail-sidebar ${mobileNavOpen ? "trustrail-sidebar-open" : ""}`}>
         <div className="trustrail-brand">
-          <div className="trustrail-brand-mark"><Image src="/images/vajra-netra-emblem.png" alt="" width={2048} height={832} priority className="h-full w-full rounded-lg object-cover" /></div>
+          <div className="trustrail-brand-mark"><Image src="/cyber-netra/images/vajra-netra-emblem.png" alt="" width={2048} height={832} priority className="h-full w-full rounded-lg object-cover" /></div>
           <div>
           <div className="trustrail-brand-name">CYBER<span> NETRA</span></div>
           <div className="trustrail-brand-caption">SEE EVERY THREAT · SECURE EVERY CONNECTION</div>

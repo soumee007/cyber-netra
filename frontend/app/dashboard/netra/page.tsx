@@ -227,7 +227,7 @@ export default function VajraNetraPage() {
           </p>
         </div>
         <Image
-          src="/images/vajra-netra-emblem.png"
+          src="/cyber-netra/images/vajra-netra-emblem.png"
           alt="Cyber NETRA cyber intelligence emblem"
           width={2048}
           height={1024}

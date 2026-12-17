@@ -82,7 +82,7 @@ export default function LoginPage() {
       <div className="w-full max-w-md glass-panel rounded-2xl p-8 space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 text-cyan-300 font-bold text-lg">
-            <Image src="/images/vajra-netra-emblem.png" alt="Cyber NETRA" width={2048} height={832} className="h-10 w-24 rounded-md object-cover" />
+            <Image src="/cyber-netra/images/vajra-netra-emblem.png" alt="Cyber NETRA" width={2048} height={832} className="h-10 w-24 rounded-md object-cover" />
           </Link>
           <h1 className="text-2xl font-bold text-white">
             {resetMode ? "Account Recovery" : "Sign in to Security Centre"}
