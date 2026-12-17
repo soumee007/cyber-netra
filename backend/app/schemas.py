@@ -71,6 +71,19 @@ class MFASetupVerifyRequest(BaseModel):
     code: str = Field(..., min_length=6, max_length=10)
 
 
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(..., min_length=20, max_length=8192)
+
+
+class EmailOTPRequest(BaseModel):
+    email: EmailStr
+
+
+class EmailOTPVerifyRequest(BaseModel):
+    email: EmailStr
+    code: str = Field(..., pattern=r"^\d{6}$")
+
+
 class UserProfileUpdate(BaseModel):
     full_name: Optional[str] = Field(default=None, min_length=2, max_length=120)
     preferred_language: Optional[str] = Field(default=None, max_length=10)

@@ -27,5 +27,7 @@ def setup_test_db():
 
 @pytest.fixture()
 def client():
+    from app.security import rate_limiter
+    rate_limiter._buckets.clear()
     with TestClient(app) as test_client:
         yield test_client

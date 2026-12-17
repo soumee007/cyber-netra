@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     urlhaus_auth_key: str = ""
     hibp_api_key: str = ""
     cisa_kev_enabled: bool = False
+    google_oauth_client_id: str = ""
+
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from_email: str = ""
+    smtp_use_tls: bool = True
 
     model_config = SettingsConfigDict(
         env_file=".env",

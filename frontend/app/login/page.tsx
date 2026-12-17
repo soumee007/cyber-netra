@@ -1,10 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, KeyRound } from "lucide-react";
+import { Lock, Mail, KeyRound, ShieldCheck } from "lucide-react";
 import { apiRequest } from "@/lib/api";
 import { useAuth } from "@/components/AuthContext";
 
@@ -23,6 +23,99 @@ export default function LoginPage() {
   const [resetToken, setResetToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [resetNotice, setResetNotice] = useState<string | null>(null);
+  const [otpMode, setOtpMode] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const googleClientId = process.env.NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID || "";
+
+  const handleGoogleLogin = useCallback(async (credential: string) => {
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiRequest<any>("/api/v1/auth/google", {
+        method: "POST",
+        body: JSON.stringify({ credential }),
+      });
+      loginWithTokens(res.access_token, res.user);
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Google sign-in failed.");
+    } finally {
+      setLoading(false);
+    }
+  }, [loginWithTokens, router]);
+
+  useEffect(() => {
+    if (!googleClientId || document.querySelector('script[data-cyber-netra-google]')) return;
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.dataset.cyberNetraGoogle = "true";
+    script.onload = () => {
+      const google = (window as typeof window & {
+        google?: {
+          accounts?: {
+            id?: {
+              initialize: (config: { client_id: string; callback: (response: { credential: string }) => void }) => void;
+              renderButton: (element: HTMLElement, config: Record<string, unknown>) => void;
+            };
+          };
+        };
+      }).google;
+      const container = document.getElementById("cyber-netra-google-signin");
+      if (google?.accounts?.id && container) {
+        google.accounts.id.initialize({
+          client_id: googleClientId,
+          callback: (response) => void handleGoogleLogin(response.credential),
+        });
+        google.accounts.id.renderButton(container, {
+          theme: "filled_black",
+          size: "large",
+          shape: "pill",
+          text: "continue_with",
+          width: 320,
+        });
+      }
+    };
+    document.head.appendChild(script);
+  }, [googleClientId, handleGoogleLogin]);
+
+  const requestOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiRequest<{ message: string }>("/api/v1/auth/login/otp/request", {
+        method: "POST",
+        body: JSON.stringify({ email }),
+      });
+      setOtpSent(true);
+      setResetNotice(res.message);
+    } catch (err: any) {
+      setError(err.message || "Could not send a sign-in code.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const res = await apiRequest<any>("/api/v1/auth/login/otp/verify", {
+        method: "POST",
+        body: JSON.stringify({ email, code: otpCode }),
+      });
+      loginWithTokens(res.access_token, res.user);
+      router.push("/dashboard");
+    } catch (err: any) {
+      setError(err.message || "Invalid sign-in code.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,7 +195,57 @@ export default function LoginPage() {
         )}
 
         {!resetMode ? (
-          <form onSubmit={handleLogin} className="space-y-4">
+          <div className="space-y-4">
+            {googleClientId && (
+              <div className="space-y-2">
+                <div id="cyber-netra-google-signin" className="flex justify-center" />
+                <div className="flex items-center gap-3 text-[10px] text-slate-500">
+                  <div className="h-px flex-1 bg-slate-800" />
+                  OR
+                  <div className="h-px flex-1 bg-slate-800" />
+                </div>
+              </div>
+            )}
+            {!googleClientId && (
+              <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-[11px] text-amber-100">
+                Google sign-in is available after <span className="font-mono">NEXT_PUBLIC_GOOGLE_OAUTH_CLIENT_ID</span> is configured.
+              </div>
+            )}
+            {otpMode ? (
+              <form onSubmit={otpSent ? verifyOtp : requestOtp} className="space-y-3">
+                <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-[11px] text-cyan-100">
+                  <ShieldCheck className="mr-1 inline h-3.5 w-3.5" /> Email OTP sign-in adds a 10-minute, one-time code.
+                </div>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Gmail or account email"
+                  className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3.5 py-2.5 text-sm text-white"
+                />
+                {otpSent && (
+                  <input
+                    type="text"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    value={otpCode}
+                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                    placeholder="6-digit OTP"
+                    className="w-full rounded-xl bg-slate-950 border border-cyan-500/40 px-3.5 py-2.5 text-center text-lg tracking-[0.4em] text-white"
+                  />
+                )}
+                <button type="submit" disabled={loading} className="w-full rounded-xl border border-cyan-400/50 py-2.5 text-xs font-semibold text-cyan-200 disabled:opacity-50">
+                  {loading ? "Processing..." : otpSent ? "Verify & Sign In" : "Send Email OTP"}
+                </button>
+                <button type="button" onClick={() => { setOtpMode(false); setOtpSent(false); setOtpCode(""); }} className="w-full text-xs text-slate-400 hover:text-white">
+                  Use password sign-in
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs text-slate-300 mb-1">Email Address</label>
               <div className="relative">
@@ -165,7 +308,12 @@ export default function LoginPage() {
                 Create account
               </Link>
             </div>
+            <button type="button" onClick={() => setOtpMode(true)} className="w-full rounded-xl border border-cyan-400/40 py-2.5 text-xs font-semibold text-cyan-200">
+              Sign in with Email OTP
+            </button>
           </form>
+          )}
+          </div>
         ) : (
           <div className="space-y-4">
             <form onSubmit={handleRequestReset} className="space-y-3">

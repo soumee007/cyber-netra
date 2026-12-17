@@ -50,6 +50,53 @@ def _direct_user_headers(email: str, role: str = "individual"):
     return {"Authorization": f"Bearer {token}"}
 
 
+def test_google_login_requires_configured_client_id(client, monkeypatch):
+    monkeypatch.setattr("app.routers.auth.get_settings", lambda: SimpleNamespace(
+        google_oauth_client_id="",
+        access_token_expire_minutes=30,
+        refresh_token_expire_days=7,
+        app_env="test",
+    ))
+
+    res = client.post("/api/v1/auth/google", json={"credential": "a-valid-length-fake-google-credential"})
+
+    assert res.status_code == 503
+    assert "GOOGLE_OAUTH_CLIENT_ID" in res.json()["detail"]
+
+
+def test_email_otp_request_requires_smtp_configuration(client, monkeypatch):
+    monkeypatch.setattr("app.routers.auth.get_settings", lambda: SimpleNamespace(
+        smtp_host="",
+        smtp_port=587,
+        smtp_username="",
+        smtp_password="",
+        smtp_from_email="",
+        smtp_use_tls=True,
+    ))
+
+    res = client.post("/api/v1/auth/login/otp/request", json={"email": "not-existing@example.com"})
+
+    assert res.status_code == 200
+    assert "sent" in res.json()["message"]
+
+
+def test_email_otp_request_reports_missing_smtp_for_existing_user(client, monkeypatch):
+    _register_and_login(client, "otp-existing@example.com")
+    monkeypatch.setattr("app.routers.auth.get_settings", lambda: SimpleNamespace(
+        smtp_host="",
+        smtp_port=587,
+        smtp_username="",
+        smtp_password="",
+        smtp_from_email="",
+        smtp_use_tls=True,
+    ))
+
+    res = client.post("/api/v1/auth/login/otp/request", json={"email": "otp-existing@example.com"})
+
+    assert res.status_code == 503
+    assert "SMTP" in res.json()["detail"]
+
+
 def test_health_and_security_headers(client):
     res = client.get("/health")
     assert res.status_code == 200

@@ -1,5 +1,9 @@
 import secrets
+import hashlib
+import smtplib
+from email.message import EmailMessage
 from datetime import datetime, timedelta, timezone
+import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 from sqlalchemy.orm import Session
 
@@ -16,6 +20,9 @@ from app.schemas import (
     UserOut,
     UserProfileUpdate,
     VerifyEmailRequest,
+    GoogleLoginRequest,
+    EmailOTPRequest,
+    EmailOTPVerifyRequest,
 )
 from app.security import (
     VALID_ROLES,
@@ -33,6 +40,69 @@ from app.security import (
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Authentication"])
 settings = get_settings()
+
+
+def _issue_login_session(
+    user: User,
+    request: Request,
+    response: Response,
+    db: Session,
+) -> dict:
+    now = datetime.now(timezone.utc)
+    jti = secrets.token_hex(16)
+    access_token = create_token(
+        subject=user.id,
+        role=user.role,
+        token_type="access",
+        expires_delta=timedelta(minutes=settings.access_token_expire_minutes),
+        jti=jti,
+    )
+    refresh_token = create_token(
+        subject=user.id,
+        role=user.role,
+        token_type="refresh",
+        expires_delta=timedelta(days=settings.refresh_token_expire_days),
+        jti=jti,
+    )
+    session = UserSession(
+        user_id=user.id,
+        refresh_token_jti=jti,
+        user_agent=(request.headers.get("user-agent") or "")[:250],
+        ip_address=request.client.host if request.client else "unknown",
+        expires_at=now + timedelta(days=settings.refresh_token_expire_days),
+    )
+    db.add(session)
+    db.commit()
+    response.set_cookie(
+        key="vajra_access_token",
+        value=access_token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.app_env == "production",
+        max_age=settings.access_token_expire_minutes * 60,
+    )
+    response.set_cookie(
+        key="vajra_refresh_token",
+        value=refresh_token,
+        httponly=True,
+        samesite="lax",
+        secure=settings.app_env == "production",
+        max_age=settings.refresh_token_expire_days * 86400,
+    )
+    record_audit_log(
+        db,
+        action="user.login",
+        resource_type="session",
+        user_id=user.id,
+        resource_id=session.id,
+        ip_address=session.ip_address,
+    )
+    return {
+        "access_token": access_token,
+        "refresh_token": refresh_token,
+        "token_type": "bearer",
+        "user": UserOut.model_validate(user),
+    }
 
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
@@ -106,6 +176,151 @@ def verify_email(payload: VerifyEmailRequest, db: Session = Depends(get_db)):
     db.commit()
     record_audit_log(db, action="user.verify_email", resource_type="user", user_id=user.id, resource_id=user.id)
     return {"status": "verified", "email": user.email}
+
+
+@router.post("/google")
+async def google_login(
+    payload: GoogleLoginRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(f"google-login:{client_ip}", limit=20, window_seconds=60)
+    settings = get_settings()
+    if not settings.google_oauth_client_id.strip():
+        raise HTTPException(status_code=503, detail="GOOGLE_OAUTH_CLIENT_ID is not configured.")
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            verification = await client.get(
+                "https://oauth2.googleapis.com/tokeninfo",
+                params={"id_token": payload.credential},
+            )
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Google authentication could not be reached.") from exc
+    if verification.status_code != 200:
+        raise HTTPException(status_code=401, detail="Invalid Google sign-in credential.")
+
+    identity = verification.json()
+    if identity.get("aud") != settings.google_oauth_client_id:
+        raise HTTPException(status_code=401, detail="Google credential belongs to a different application.")
+    if identity.get("email_verified") not in {True, "true", "True"}:
+        raise HTTPException(status_code=401, detail="Google has not verified this email address.")
+
+    email = str(identity.get("email", "")).strip().lower()
+    full_name = str(identity.get("name", "")).strip()
+    if not email or not full_name:
+        raise HTTPException(status_code=401, detail="Google did not return the required profile fields.")
+
+    user = db.query(User).filter(User.email == email).first()
+    if not user:
+        user = User(
+            email=email,
+            full_name=full_name[:120],
+            password_hash=hash_password(secrets.token_urlsafe(32)),
+            role="individual",
+            is_email_verified=True,
+        )
+        db.add(user)
+        db.commit()
+        db.refresh(user)
+        record_audit_log(
+            db,
+            action="user.google_created",
+            resource_type="user",
+            user_id=user.id,
+            ip_address=client_ip,
+        )
+    elif not user.is_active:
+        raise HTTPException(status_code=403, detail="This account is disabled.")
+
+    return _issue_login_session(user, request, response, db)
+
+
+def _send_smtp_otp(email: str, code: str) -> None:
+    settings = get_settings()
+    if not settings.smtp_host.strip() or not settings.smtp_from_email.strip():
+        raise HTTPException(
+            status_code=503,
+            detail="Email OTP delivery is not configured. Set SMTP_HOST and SMTP_FROM_EMAIL in the backend environment.",
+        )
+    message = EmailMessage()
+    message["Subject"] = "Your Cyber NETRA sign-in code"
+    message["From"] = settings.smtp_from_email
+    message["To"] = email
+    message.set_content(
+        "Cyber NETRA sign-in verification code:\n\n"
+        f"{code}\n\n"
+        "This code expires in 10 minutes. Do not share it with anyone."
+    )
+    try:
+        with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=10) as smtp:
+            if settings.smtp_use_tls:
+                smtp.starttls()
+            if settings.smtp_username:
+                smtp.login(settings.smtp_username, settings.smtp_password)
+            smtp.send_message(message)
+    except (smtplib.SMTPException, TimeoutError, OSError) as exc:
+        raise HTTPException(status_code=502, detail="The email OTP could not be delivered.") from exc
+
+
+@router.post("/login/otp/request")
+def request_login_otp(payload: EmailOTPRequest, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(f"otp-request:{client_ip}:{payload.email.lower()}", limit=5, window_seconds=300)
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if not user:
+        return {"message": "If an account exists for that email, a sign-in code has been sent."}
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    user.password_reset_token = hashlib.sha256(code.encode()).hexdigest()
+    user.password_reset_expires = datetime.now(timezone.utc) + timedelta(minutes=10)
+    db.commit()
+    _send_smtp_otp(user.email, code)
+    record_audit_log(
+        db,
+        action="user.login_otp_requested",
+        resource_type="user",
+        user_id=user.id,
+        ip_address=client_ip,
+    )
+    return {"message": "If an account exists for that email, a sign-in code has been sent."}
+
+
+@router.post("/login/otp/verify")
+def verify_login_otp(
+    payload: EmailOTPVerifyRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    client_ip = request.client.host if request.client else "unknown"
+    rate_limiter.check(f"otp-verify:{client_ip}:{payload.email.lower()}", limit=10, window_seconds=300)
+    user = db.query(User).filter(User.email == payload.email.lower()).first()
+    if not user or not user.password_reset_token or not user.password_reset_expires:
+        raise HTTPException(status_code=401, detail="Invalid or expired sign-in code.")
+    expires = user.password_reset_expires
+    if expires.tzinfo is None:
+        expires = expires.replace(tzinfo=timezone.utc)
+    if expires < datetime.now(timezone.utc):
+        raise HTTPException(status_code=401, detail="Invalid or expired sign-in code.")
+    supplied_hash = hashlib.sha256(payload.code.encode()).hexdigest()
+    if not secrets.compare_digest(supplied_hash, user.password_reset_token):
+        raise HTTPException(status_code=401, detail="Invalid or expired sign-in code.")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="This account is disabled.")
+    user.password_reset_token = None
+    user.password_reset_expires = None
+    user.is_email_verified = True
+    db.commit()
+    record_audit_log(
+        db,
+        action="user.login_otp_verified",
+        resource_type="user",
+        user_id=user.id,
+        ip_address=client_ip,
+    )
+    return _issue_login_session(user, request, response, db)
 
 
 @router.post("/login")
