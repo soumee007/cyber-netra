@@ -1,4 +1,6 @@
 import ipaddress
+from datetime import datetime, timezone
+from threading import Lock
 from urllib.parse import quote, urlsplit
 
 import httpx
@@ -11,6 +13,7 @@ from app.models import ThreatIndicator, User
 from app.schemas import DomainWatchRequest, UrlReputationRequest, normalize_domain_name
 from app.security import get_current_user, rate_limiter, record_audit_log
 from app.services.urlhaus_service import query_urlhaus_host
+from app.services.cve_service import fetch_cisa_kev_status
 
 router = APIRouter(prefix="/api/v1/threats", tags=["Threat Intelligence & Dark-Web Watch"])
 
@@ -62,6 +65,38 @@ DEMO_GLOBAL_EVENTS = [
 ]
 
 HIBP_DOMAIN_SEARCH_URL = "https://haveibeenpwned.com/api/v3/breacheddomain"
+_CISA_CACHE_LOCK = Lock()
+_CISA_CACHE: dict | None = None
+_CISA_CACHE_TIME: datetime | None = None
+_CISA_CACHE_TTL_SECONDS = 900
+
+
+def _cisa_event(item: dict, index: int) -> dict:
+    cve_id = str(item.get("cveID", "")).strip()
+    vendor = str(item.get("vendorProject", "")).strip()
+    product = str(item.get("product", "")).strip()
+    title = " - ".join(value for value in (vendor, product) if value)
+    return {
+        "id": f"cisa-{cve_id or index}",
+        "region": "Global",
+        "country": "Official CISA KEV",
+        "lat": 0,
+        "lng": 0,
+        "event_type": cve_id or "CISA Known Exploited Vulnerability",
+        "severity": "high",
+        "status": "LIVE",
+        "description": (
+            f"{title or 'Known exploited vulnerability'} "
+            f"reported in the official CISA Known Exploited Vulnerabilities catalogue"
+            f"{' by ' + str(item['dateAdded']) if item.get('dateAdded') else ''}."
+        ),
+        "source": "CISA KEV Official Catalogue",
+        "date_added": item.get("dateAdded"),
+        "due_date": item.get("dueDate"),
+        "vendor_project": vendor or None,
+        "product": product or None,
+        "cve_id": cve_id or None,
+    }
 
 
 def _public_hostname_from_url(value: str) -> str:
@@ -148,16 +183,52 @@ def _query_hibp_domain(domain: str, api_key: str, app_name: str) -> list[str]:
 
 
 @router.get("/global-map")
-def get_global_map_events():
-    """Return clearly labelled scenarios until a live feed is fetched and verified."""
-    return {
-        "feed_mode": "DEMO_ONLY",
-        "live_feed_status": "NOT_CONNECTED",
-        "disclaimer": (
-            "This endpoint currently returns simulated DEMO scenarios only. Configuring an API key alone does not connect or verify a live threat feed."
-        ),
-        "events": DEMO_GLOBAL_EVENTS,
-    }
+async def get_global_map_events():
+    """Return verified official CISA KEV entries; never substitute demo events as live."""
+    global _CISA_CACHE, _CISA_CACHE_TIME
+    now = datetime.now(timezone.utc)
+
+    with _CISA_CACHE_LOCK:
+        cache_valid = (
+            _CISA_CACHE is not None
+            and _CISA_CACHE_TIME is not None
+            and (now - _CISA_CACHE_TIME).total_seconds() < _CISA_CACHE_TTL_SECONDS
+        )
+    if cache_valid:
+        return _CISA_CACHE
+
+    result = await fetch_cisa_kev_status()
+    if result.get("feed_status") == "CONNECTED":
+        items = result.get("items", [])
+        events = [_cisa_event(item, index) for index, item in enumerate(items) if isinstance(item, dict)]
+        payload = {
+            "feed_mode": "LIVE_OFFICIAL",
+            "live_feed_status": "CONNECTED",
+            "disclaimer": (
+                "Events are derived from the official CISA Known Exploited Vulnerabilities catalogue. "
+                "A catalogue listing means CISA reported active exploitation; it does not imply every network is affected."
+            ),
+            "last_polled_at": now.isoformat(),
+            "source": "CISA KEV Official Catalogue",
+            "catalog_version": result.get("catalog_version"),
+            "events": events,
+        }
+    else:
+        payload = {
+            "feed_mode": "UNAVAILABLE",
+            "live_feed_status": result.get("feed_status", "ERROR"),
+            "disclaimer": (
+                "No live threat-feed events are available. Demo scenarios are not substituted for unverified or failed provider data."
+            ),
+            "last_polled_at": now.isoformat(),
+            "source": result.get("source", "CISA KEV Official Catalogue"),
+            "events": [],
+        }
+
+    with _CISA_CACHE_LOCK:
+        _CISA_CACHE = payload
+        _CISA_CACHE_TIME = now
+    return payload
 
 
 @router.get("/indicators")

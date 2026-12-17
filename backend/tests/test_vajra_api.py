@@ -58,15 +58,57 @@ def test_health_and_security_headers(client):
     assert res.headers.get("X-Frame-Options") == "DENY"
 
 
-def test_global_threat_map_never_labels_unfetched_demo_data_as_live(client):
+def test_global_threat_map_never_substitutes_demo_data_for_live_feed(client, monkeypatch):
+    async def unavailable_feed():
+        return {
+            "feed_status": "NOT CONFIGURED",
+            "source": "CISA KEV Official Catalogue",
+            "items": [],
+        }
+
+    monkeypatch.setattr("app.routers.threat_intel.fetch_cisa_kev_status", unavailable_feed)
+    monkeypatch.setattr("app.routers.threat_intel._CISA_CACHE", None)
+    monkeypatch.setattr("app.routers.threat_intel._CISA_CACHE_TIME", None)
+
     res = client.get("/api/v1/threats/global-map")
 
     assert res.status_code == 200
     body = res.json()
-    assert body["feed_mode"] == "DEMO_ONLY"
-    assert body["live_feed_status"] == "NOT_CONNECTED"
-    assert body["events"]
-    assert all(event["status"] == "DEMO" for event in body["events"])
+    assert body["feed_mode"] == "UNAVAILABLE"
+    assert body["live_feed_status"] == "NOT CONFIGURED"
+    assert body["events"] == []
+    assert "Demo scenarios" in body["disclaimer"]
+
+
+def test_global_threat_map_uses_verified_cisa_entries(client, monkeypatch):
+    async def live_feed():
+        return {
+            "feed_status": "CONNECTED",
+            "catalog_version": "test-catalog",
+            "source": "CISA KEV Official Catalogue",
+            "items": [
+                {
+                    "cveID": "CVE-2025-0001",
+                    "vendorProject": "Example Vendor",
+                    "product": "Example Product",
+                    "dateAdded": "2025-01-01",
+                    "dueDate": "2025-01-15",
+                }
+            ],
+        }
+
+    monkeypatch.setattr("app.routers.threat_intel.fetch_cisa_kev_status", live_feed)
+    monkeypatch.setattr("app.routers.threat_intel._CISA_CACHE", None)
+    monkeypatch.setattr("app.routers.threat_intel._CISA_CACHE_TIME", None)
+
+    res = client.get("/api/v1/threats/global-map")
+
+    assert res.status_code == 200
+    body = res.json()
+    assert body["feed_mode"] == "LIVE_OFFICIAL"
+    assert body["live_feed_status"] == "CONNECTED"
+    assert body["events"][0]["cve_id"] == "CVE-2025-0001"
+    assert body["events"][0]["status"] == "LIVE"
 
 
 def test_cisa_health_check_reports_live_catalogue_result(client, monkeypatch):
