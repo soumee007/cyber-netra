@@ -215,18 +215,6 @@ export default function LoginPage() {
                 </div>
               </div>
             )}
-            {!googleClientId && (
-              <div className="rounded-2xl border border-slate-700/80 bg-slate-950/70 p-3">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-700 bg-white text-lg font-bold text-slate-900 shadow-lg">G</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-white">Continue with Google</div>
-                    <div className="mt-0.5 text-[10px] text-slate-500">Provider setup pending</div>
-                  </div>
-                  <span className="rounded-full border border-slate-700 px-2 py-1 text-[9px] text-slate-400">NOT READY</span>
-                </div>
-              </div>
-            )}
             {otpMode ? (
               <form onSubmit={otpSent ? verifyOtp : requestOtp} className="space-y-3">
                 <div className="rounded-xl border border-cyan-500/20 bg-cyan-500/5 p-3 text-[11px] text-cyan-100">
@@ -324,14 +312,15 @@ export default function LoginPage() {
                 Create account
               </Link>
             </div>
-            <button
-              type="button"
-              onClick={() => setOtpMode(true)}
-              disabled={authMethods?.email_otp === false}
-              className="w-full rounded-xl border border-cyan-400/40 py-2.5 text-xs font-semibold text-cyan-200 disabled:cursor-not-allowed disabled:border-slate-700 disabled:text-slate-500"
-            >
-              {authMethods?.email_otp === false ? "Email OTP — SMTP setup pending" : "Sign in with Email OTP"}
-            </button>
+            {authMethods?.email_otp === true && (
+              <button
+                type="button"
+                onClick={() => setOtpMode(true)}
+                className="w-full rounded-xl border border-cyan-400/40 py-2.5 text-xs font-semibold text-cyan-200"
+              >
+                Sign in with Email OTP
+              </button>
+            )}
           </form>
           )}
           </div>
