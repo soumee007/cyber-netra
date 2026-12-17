@@ -39,7 +39,7 @@ jobs:
         working-directory: frontend
         run: npm run build
         env:
-          NEXT_PUBLIC_API_BASE_URL: https://four-moons-study.loca.lt
+          NEXT_PUBLIC_API_BASE_URL: https://hazardous-epinions-crown-emerging.trycloudflare.com
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
